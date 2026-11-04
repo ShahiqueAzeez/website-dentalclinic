@@ -1,6 +1,8 @@
 export const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:4000').replace(/\/$/, '');
-export const MAPS_KEY: string = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
-export const MAP_ID: string = import.meta.env.VITE_GOOGLE_MAP_ID || 'DEMO_MAP_ID';
+// Free, keyless basemap. CARTO's dark OSM tiles by default; any XYZ tile URL works.
+export const TILE_URL: string = import.meta.env.VITE_MAP_TILE_URL || 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+export const TILE_ATTRIBUTION: string = import.meta.env.VITE_MAP_TILE_ATTRIBUTION
+  || '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
 
 export class ApiError extends Error {
   status: number;

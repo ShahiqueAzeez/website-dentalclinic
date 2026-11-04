@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, ScrollView, Text, Vibration, View, Alert as RNAlert } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, Text, Vibration, View, Alert as RNAlert } from 'react-native';
 import * as Location from 'expo-location';
 import events from '../../../shared/events.json';
 import { distanceKm, isOpenRequest, timeAgo } from '../../../shared/stateReducer';
@@ -82,7 +82,16 @@ export function RescueScreen({ session, onLogout }: { session: Session; onLogout
     if (!me || !targetLoc) throw new Error('Waiting for both GPS positions');
     setRoute(await api<Route>(`/api/geo/directions?from=${me.lat},${me.lng}&to=${targetLoc.lat},${targetLoc.lng}`, { token: session.token }));
   });
-  const navigate = () => targetLoc && Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${targetLoc.lat},${targetLoc.lng}&travelmode=driving`);
+  /** Hands turn-by-turn to whatever map app is installed (free); falls back to OSM's web router. */
+  const navigate = async () => {
+    if (!targetLoc) return;
+    const { lat, lng } = targetLoc;
+    const label = encodeURIComponent(selected?.personName || 'Rescue target');
+    const native = Platform.OS === 'ios' ? `maps://?daddr=${lat},${lng}` : `geo:${lat},${lng}?q=${lat},${lng}(${label})`;
+    const from = me ? `${me.lat},${me.lng}` : '';
+    const web = `https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=${from}%3B${lat},${lng}`;
+    try { await Linking.openURL(native); } catch { await Linking.openURL(web); }
+  };
 
   const missing = state.people.filter((p) => p.kind === 'citizen' && (p.origin === 'family_report' || p.origin === 'community_report' || p.markerStatus === 'unavailable'));
   const verify = (p: Person, outcome: 'safe' | 'needs_rescue') => act(`verify-${p.id}`, () =>

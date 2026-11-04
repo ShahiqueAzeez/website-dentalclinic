@@ -2,7 +2,8 @@ import type { ExpoConfig } from 'expo/config';
 
 /**
  * Secrets/keys come from the environment (see .env.example), never from git.
- * FCM needs a development build (Expo Go cannot receive FCM pushes): set
+ * Maps are free Leaflet/OpenStreetMap in a WebView, so no maps key is needed.
+ * FCM (free) needs a development build (Expo Go cannot receive FCM pushes): set
  * GOOGLE_SERVICES_JSON to the path of google-services.json from Firebase.
  */
 const config: ExpoConfig = {
@@ -39,10 +40,6 @@ const config: ExpoConfig = {
       isAndroidForegroundServiceEnabled: true,
     }],
     ['expo-notifications', { defaultChannel: 'alerts' }],
-    ['react-native-maps', {
-      androidGoogleMapsApiKey: process.env.GOOGLE_MAPS_ANDROID_API_KEY || '',
-      iosGoogleMapsApiKey: process.env.GOOGLE_MAPS_IOS_API_KEY || '',
-    }],
   ],
   extra: {
     apiUrl: process.env.EXPO_PUBLIC_API_URL || 'http://192.168.1.10:4000',

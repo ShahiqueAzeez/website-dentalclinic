@@ -14,3 +14,9 @@ body { @apply bg-slate-950 text-slate-100 antialiased; }
   .btn-ghost { @apply btn border border-slate-700 text-slate-200 hover:bg-slate-800; }
   .input { @apply w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-sky-500 focus:outline-none; }
 }
+
+/* Leaflet: pulse for people who need rescue; keep map controls above our overlay buttons' z-order. */
+.marker-pulse { animation: marker-pulse 1.2s ease-in-out infinite; }
+@keyframes marker-pulse { 50% { stroke-width: 8px; stroke-opacity: 0.5; } }
+/* doubled class beats leaflet.css, which loads later */
+.leaflet-container.leaflet-container { font-family: Inter, system-ui, sans-serif; background: #0f172a; }

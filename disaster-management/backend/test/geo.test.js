@@ -15,11 +15,9 @@ test('circle polygon contains its centre and excludes far points', () => {
   assert.ok(d > 4.5 && d < 5.5, `expected ~5 km, got ${d}`);
 });
 
-test('haversine and polyline decoding', () => {
+test('haversine and destination point agree', () => {
   assert.ok(Math.abs(geo.haversineKm(tokyo, geo.destinationPoint(tokyo, 0, 3)) - 3) < 0.01);
-  assert.deepEqual(geo.decodePolyline('_p~iF~ps|U_ulLnnqC_mqNvxq`@'), [
-    { lat: 38.5, lng: -120.2 }, { lat: 40.7, lng: -120.95 }, { lat: 43.252, lng: -126.453 },
-  ]);
+  assert.ok(Math.abs(geo.haversineKm(tokyo, geo.destinationPoint(tokyo, 135, 40)) - 40) < 0.05);
 });
 
 test('marker colour precedence (requirement 7)', () => {

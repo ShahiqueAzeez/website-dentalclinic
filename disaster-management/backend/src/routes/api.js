@@ -28,6 +28,17 @@ function apiRouter(ctx) {
     res.status(201).json({ token: auth.sign(user), user: S.user(user) });
   });
   r.post('/auth/login', async (req, res) => res.json(await auth.login(req.body || {})));
+
+  // Public plain-text greeting for Exotel's Greeting applet ("read text from
+  // URL"). Exotel cannot send a JWT, so protect it with EXOTEL_WEBHOOK_TOKEN.
+  r.get('/exotel/greeting', async (req, res) => {
+    const token = ctx.config.exotel.webhookToken;
+    if (token && req.query.key !== token) return res.status(403).type('text/plain').send('forbidden');
+    const script = await callService.currentScript();
+    const lang = req.query.lang;
+    const text = lang === 'ta' ? script.ta : lang === 'both' ? `${script.en} ${script.ta}` : script.en;
+    res.type('text/plain; charset=utf-8').send(text);
+  });
   r.get('/auth/me', authed, (req, res) => res.json({ user: S.user(req.user) }));
 
   // --- device (any role) ---

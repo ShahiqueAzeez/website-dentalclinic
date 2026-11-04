@@ -15,12 +15,32 @@ Everything else in the repo exists to support that walkthrough.
             │ REST + Socket.IO (JWT)           │ REST + Socket.IO (JWT) + FCM
             └───────────────┬──────────────────┘
                  ┌──────────▼──────────┐   Open-Meteo · USGS · NASA EONET · NDMA SACHET
-                 │ Express + Socket.IO │── Google Geocoding / Directions
-                 │ (Render)            │── Twilio or Exotel (3 numbers)
+                 │ Express + Socket.IO │── Nominatim geocoding · OSRM routing (OpenStreetMap)
+                 │ (Render free tier)  │── Exotel (3 designated numbers)
                  │ simulation engine   │── Firebase Admin (FCM)
                  └──────────┬──────────┘
-                     MongoDB Atlas (in-memory fallback)
+                 MongoDB Atlas free tier (in-memory fallback)
 ```
+
+## Free services used
+
+Nothing in the stack needs a paid plan or a billing card except the voice calls.
+
+| Need | Service | Key needed? | Notes |
+|---|---|---|---|
+| Maps (dashboard + phones) | **Leaflet** + **OpenStreetMap** data via CARTO basemap tiles | No | Leaflet is bundled into the app, so zones, people and routes draw even if tiles can't load |
+| Geocoding ("Japan") | **Nominatim** (OpenStreetMap), Open-Meteo fallback | No | Fair use: max 1 request/s; results are cached |
+| Routing to the target | **OSRM** public server, straight-line fallback | No | Demo-grade server; turn-by-turn is handed to any installed map app |
+| Weather, flood, marine, elevation | **Open-Meteo** | No | |
+| Earthquakes | **USGS** GeoJSON feed | No | |
+| Satellite / geological events | **NASA EONET** | No | |
+| Indian alerts | **NDMA SACHET** CAP feed | No | |
+| Push notifications | **Firebase Cloud Messaging** (Spark plan) | Free Firebase project | |
+| Voice alerts on devices | Platform text-to-speech | No | |
+| Voice calls | **Exotel** | Exotel account | Exotel is paid per call with a free trial; no telephony provider is free. Without credentials, calls are logged instead |
+| Database | **MongoDB Atlas** M0 free cluster | Free account | Or no database at all (in-memory) |
+| Hosting | **Render** free web service, **Vercel** Hobby | Free accounts | |
+| Mobile builds | **Expo Go** / **EAS** free tier | Free Expo account | |
 
 ## Project structure
 
@@ -49,9 +69,9 @@ disaster-management/
 │   │   │   ├── severity.js      magnitude -> severity -> tracking interval
 │   │   │   ├── markerStatus.js  colour rules
 │   │   │   ├── zones.js geo.js alertTemplates.js (EN + Tamil) notifier.js calls.js auth.js
-│   │   └── providers/       push (FCM|log) · calls (Twilio|Exotel|log) · geo (Google|fallback) · feeds/
+│   │   └── providers/       push (FCM|log) · calls (Exotel|log, Twilio optional) · geo (Nominatim + OSRM) · feeds/
 │   └── test/                node:test suites (SOS flow, severity mapping, sockets, sim, feeds)
-├── dashboard/               React + TypeScript + Tailwind + Google Maps (Vite)
+├── dashboard/               React + TypeScript + Tailwind + Leaflet/OpenStreetMap (Vite)
 └── mobile/                  React Native + TypeScript (Expo SDK 58)
     ├── App.tsx              role router
     └── src/screens/         CitizenScreen · RescueScreen · AuthorityScreen · LoginScreen
@@ -74,7 +94,7 @@ Defined as Mongoose schemas in `backend/src/store/models.js`, with defaults in `
 
 ## Run it locally (no API keys needed)
 
-Requires Node 20+. With no keys configured, everything still runs: in-memory store, push and calls logged to the console, Open-Meteo geocoding, straight-line routes, and a schematic map on the dashboard.
+Requires Node 20+. The maps, geocoding, routing and data feeds need no keys at all. Without the optional accounts, everything still runs: in-memory store, and push and calls printed to the console.
 
 **1. Backend**
 
@@ -106,7 +126,7 @@ cd disaster-management/mobile && cp .env.example .env && npm install && npx expo
 
 Put the laptop's LAN IP in `EXPO_PUBLIC_API_URL` (for example `http://192.168.1.10:4000`). The phones must reach it, so use the same Wi-Fi or the Render URL. You can also change the server URL on the login screen.
 
-- **Expo Go** (scan the QR code) is enough to rehearse: maps, Socket.IO alerts, Tamil/English TTS, local notifications, GPS tracking and SOS all work.
+- **Expo Go** (scan the QR code) is enough to rehearse: the Leaflet map, Socket.IO alerts, Tamil/English TTS, local notifications, GPS tracking and SOS all work.
 - **Development build** is needed for FCM push and background location: `npm run build:dev:android` (EAS), or `npx expo run:android` with Android Studio. Put `google-services.json` in `mobile/` first.
 
 **4. Tests**
@@ -115,36 +135,42 @@ Put the laptop's LAN IP in `EXPO_PUBLIC_API_URL` (for example `http://192.168.1.
 cd disaster-management/backend && npm test
 ```
 
-21 tests: SOS-to-rescue flow (service level and over real Socket.IO with three clients), severity-to-interval mapping, simulation progression, live fallback, marker colours, geo helpers and feed parsing.
+27 tests: SOS-to-rescue flow (service level and over real Socket.IO with three clients), severity-to-interval mapping, simulation progression, live fallback, marker colours, feed parsing, and the free providers (Nominatim, OSRM, Exotel request format, greeting URL).
 
 ## API keys and environment variables
 
-No secret is committed. Every value is read from the environment; see the three `.env.example` files.
+No secret is committed. Every value is read from the environment; see the three `.env.example` files. The maps need **no keys**.
 
 | Where | Variable | What it is / where to get it |
 |---|---|---|
 | backend | `JWT_SECRET` | Random 32+ byte hex. **Required in production.** |
 | backend | `MONGODB_URI` | MongoDB Atlas → Connect → Drivers. Empty = in-memory. |
-| backend | `GOOGLE_MAPS_SERVER_KEY` | Google Cloud key with **Geocoding API** and **Directions API** enabled. Server-side only. |
-| backend | `FIREBASE_SERVICE_ACCOUNT_JSON` | Firebase console → Project settings → Service accounts → Generate key. Raw JSON or base64. |
-| backend | `CALL_PROVIDER`, `EMERGENCY_CALL_NUMBERS` | `twilio`, `exotel` or `log`; exactly three E.164 numbers. |
-| backend | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` | Twilio console. Trial accounts can only call **verified** numbers: verify all three. |
-| backend | `EXOTEL_SID`, `EXOTEL_API_KEY`, `EXOTEL_API_TOKEN`, `EXOTEL_CALLER_ID`, `EXOTEL_FLOW_URL` | Exotel dashboard → API settings; the flow plays the alert message. |
+| backend | `NOMINATIM_URL`, `OSRM_URL`, `GEOCODER_USER_AGENT` | Defaults point at the free public OpenStreetMap servers; change only to self-host. |
+| backend | `FIREBASE_SERVICE_ACCOUNT_JSON` | Free Firebase project → Project settings → Service accounts → Generate key. Raw JSON or base64. |
+| backend | `CALL_PROVIDER`, `EMERGENCY_CALL_NUMBERS` | `exotel` (default) or `log`; exactly three E.164 numbers. `twilio` remains available as an optional alternative. |
+| backend | `EXOTEL_SID`, `EXOTEL_API_KEY`, `EXOTEL_API_TOKEN`, `EXOTEL_SUBDOMAIN`, `EXOTEL_CALLER_ID`, `EXOTEL_FLOW_URL`, `EXOTEL_WEBHOOK_TOKEN` | Exotel dashboard → API settings, your ExoPhone, and a call flow (setup below). |
 | backend | `CORS_ORIGINS` | Dashboard origin(s), for example `https://your-dashboard.vercel.app`. |
 | backend | `SIM_TIME_SCALE`, `SIM_TRACKING_TIME_SCALE`, … | Demo pacing (see below). |
 | dashboard | `VITE_API_URL` | Backend URL. |
-| dashboard | `VITE_GOOGLE_MAPS_API_KEY` | Browser key with **Maps JavaScript API**, restricted by HTTP referrer. |
-| dashboard | `VITE_GOOGLE_MAP_ID` | Optional vector Map ID (defaults to `DEMO_MAP_ID`). |
+| dashboard | `VITE_MAP_TILE_URL` | Optional XYZ tile URL. Default: CARTO dark OpenStreetMap basemap, no key. |
 | mobile | `EXPO_PUBLIC_API_URL` | Backend URL reachable from the phones. |
-| mobile | `GOOGLE_MAPS_ANDROID_API_KEY` / `GOOGLE_MAPS_IOS_API_KEY` | **Maps SDK for Android/iOS** (dev builds; Expo Go ships its own key). |
-| mobile | `GOOGLE_SERVICES_JSON` | Path to `google-services.json` (Firebase → add Android app `com.hackathon.disasterresponse`). |
+| mobile | `EXPO_PUBLIC_MAP_TILE_URL` | Optional XYZ tile URL. Default: CARTO Voyager OpenStreetMap basemap, no key. |
+| mobile | `GOOGLE_SERVICES_JSON` | Path to `google-services.json` (free Firebase project → add Android app `com.hackathon.disasterresponse`). This is for FCM only, not maps. |
 
 The weather and disaster feeds (Open-Meteo, USGS, NASA EONET, NDMA SACHET) need no keys.
+
+### Exotel call setup
+
+1. In Exotel, build a call flow (App Bazaar) with a **Greeting** applet. Set it to read **dynamic text from a URL**: `https://<backend>/api/exotel/greeting?key=<EXOTEL_WEBHOOK_TOKEN>`. Add `&lang=ta` for the Tamil script, if your Exotel text-to-speech supports Tamil; otherwise use English or upload a recorded Tamil clip in the flow.
+2. Copy the flow's URL (`http://my.exotel.com/<sid>/exoml/start_voice/<app_id>`) into `EXOTEL_FLOW_URL`.
+3. Set the SID, API key/token, your ExoPhone as `EXOTEL_CALLER_ID`, and the three numbers.
+
+**Call 3 numbers** then makes Exotel call each number and connect it to the flow, which reads the live alert ("Earthquake magnitude 6.8, severity Severe…"). The greeting URL returns plain text and needs no JWT, so keep `EXOTEL_WEBHOOK_TOKEN` set. Trial accounts may only call numbers you've verified in Exotel.
 
 ## Deploy
 
 - **Backend on Render:** New Web Service from this repo. Root Directory `disaster-management/backend`, Build `npm ci`, Start `npm start`, Node 20+. Add the backend env vars and `NODE_ENV=production`. Render clones the whole repo, so `../shared` resolves. Free instances sleep, so open `/health` a minute before the demo.
-- **Dashboard on Vercel:** Import the repo. Root Directory `disaster-management/dashboard`, framework Vite. Set `VITE_API_URL` and `VITE_GOOGLE_MAPS_API_KEY`. Keep "Include files outside the root directory" enabled (the default) for `../shared`.
+- **Dashboard on Vercel:** Import the repo. Root Directory `disaster-management/dashboard`, framework Vite. Set `VITE_API_URL`. Keep "Include files outside the root directory" enabled (the default) for `../shared`.
 - **Mobile:** an EAS development or preview APK (`eas.json` included) installed on the three Android phones.
 
 ## Demo pacing
@@ -162,17 +188,17 @@ The real tracking intervals (2/5/10 min) are too slow to watch live, so Simulati
 
 | # | Who | Action | What the audience sees |
 |---|---|---|---|
-| 1 | Phone 1 | Type **Japan** → **Find**. | Map flies to Japan; panel lists live weather, elevation, seismic, satellite, hydrological, oceanographic and SACHET readings (or "Unavailable" with fallback). |
+| 1 | Phone 1 | Type **Japan** → **Find**. | Map flies to Japan (geocoded by Nominatim); panel lists live weather, elevation, seismic, satellite, hydrological, oceanographic and SACHET readings (or "Unavailable" with fallback). |
 | 2 | Phone 1 | Mode **Simulation**, pick *Selected location* (or *Centre on registered devices* to put the phones inside the zone), then **Start simulated earthquake**. | Red affected-area polygon and four green safe zones appear. The severity strip steps through Normal → Mild → Moderate → High → Severe. |
 | 3 | Phones 2 + 3 | (automatic) | Each severity step pushes a notification. Phone 3 vibrates and speaks the alert in English, then Tamil. "Location shared every …" shrinks to 10 s at High/Severe. |
 | 4 | Phone 1 | Point at the right panel. | Live counts by colour, simulated residents moving (orange inside the zone), Phone 3 green or orange, and Phone 2 blue. Click a person to see last-known GPS, accuracy and age. |
 | 5 | Phone 3 | Walk a few metres. | Within one interval the marker moves on Phone 1 **and** Phone 2. |
 | 6 | Phone 3 | Press **SOS** → confirm. | Phone 3 speaks "SOS received…". Phone 1 shows a red pulsing marker and a pending request with the suggested nearest team. Phone 2 vibrates, says "New S O S request" and opens the request. |
-| 7 | Phone 2 | **Accept**, then **Show route** / **Navigate ↗**. Walk towards Phone 3 and press **Mark en route**, then **Arrived on site**. | Distance to target counts down. Status updates on Phone 1, and Phone 3's banner reads "A rescue team accepted…", then "on the way". |
+| 7 | Phone 2 | **Accept**, then **Show route** (OSRM) / **Navigate ↗** (opens the phone's map app). Walk towards Phone 3 and press **Mark en route**, then **Arrived on site**. | Distance to target counts down. Status updates on Phone 1, and Phone 3's banner reads "A rescue team accepted…", then "on the way". |
 | 8 | Phone 2 | **Found / Rescued**. | Phone 3's marker turns **green** on Phone 1 and Phone 2, the request reads Rescued, and the "Safe" count goes up. |
-| 9 | Phone 1 | (optional) **Push + voice alert** with a custom message; **Call 3 numbers**. | Devices speak the alert. The three designated phones ring (Twilio/Exotel), or the console logs the calls with `CALL_PROVIDER=log`. |
+| 9 | Phone 1 | (optional) **Push + voice alert** with a custom message; **Call 3 numbers**. | Devices speak the alert. The three designated phones ring via Exotel and hear the live alert. Without Exotel credentials, the console logs the calls. |
 
-**Fallbacks if something fails on stage:** no Maps key → schematic map. No FCM → alerts still arrive over Socket.IO with a local notification. Feeds down → simulated earthquake. Atlas down → leave `MONGODB_URI` empty and restart (in-memory).
+**Fallbacks if something fails on stage:** tiles don't load → zones, people and routes still draw on a dark background. OSRM down → straight-line route. Nominatim down → Open-Meteo geocoding. No FCM → alerts still arrive over Socket.IO with a local notification. Feeds down → simulated earthquake. Atlas down → leave `MONGODB_URI` empty and restart (in-memory).
 
 ## Assumptions (where the source notes were unclear)
 
@@ -194,16 +220,18 @@ Each assumption sits behind a small interface or config value so it can be swapp
 14. **"I'm Safe"** cancels the citizen's own open SOS or help request. Missing-person requests close only through rescue-team verification.
 15. **Non-app users:** family missing-person reports create a person plus a `missing_person` request. Community sightings create or update a person, and raise a request only when flagged `needsHelp`. A report whose phone matches an existing person is attached to that person.
 16. **Tamil text** was written for this POC and must be reviewed by a native speaker before real use. Free-text authority messages are not machine-translated; the Tamil voice plays a fixed "check your notification" instruction.
-17. **Voice calls:** Twilio speaks English then Tamil via TwiML `<Say>` (Google `ta-IN` voice). Exotel plays whatever the flow at `EXOTEL_FLOW_URL` is configured to say. Calls are triggered manually from the authority console.
+17. **Voice calls use Exotel.** Each number is connected to the flow at `EXOTEL_FLOW_URL`, whose Greeting applet reads the live alert from `/api/exotel/greeting`. Whether Exotel can speak the Tamil script depends on its text-to-speech languages for your account; a recorded clip is the fallback. Calls are triggered manually from the authority console. Twilio stays as an optional provider behind the same interface.
 18. **FCM** targets Android, the demo platform. iOS returns an APNs token and would need FCM iOS setup.
 19. **Feed category mapping:** weather = Open-Meteo forecast; geospatial = Open-Meteo elevation (plus the generated GeoJSON zones); hydrological = Open-Meteo flood (GloFAS); oceanographic = Open-Meteo marine; seismic = USGS M2.5+ past day within 500 km (strongest becomes the live event); satellite = NASA EONET (wildfires, storms, floods); geological = NASA EONET (volcanoes, landslides); NDMA SACHET = public CAP RSS. Any other source can push readings or events to `POST /api/ingest`.
 20. **Live fallback:** if no live quake is found, Live Mode runs the same simulated progression (`source: simulated_fallback`) with real device locations and no simulated people.
 21. **Authority accounts** are provisioned by the server (seeded), not self-registered.
 22. **Phone 1** can be the laptop dashboard (recommended, bigger map) or the mobile Authority screen.
-23. **Navigation:** the in-app route uses the Google Directions API as specified, falling back to a straight line. Turn-by-turn guidance is handed to the Google Maps app.
+23. **Maps are free and open:** Leaflet with OpenStreetMap data (CARTO basemap tiles), Nominatim geocoding and OSRM routing replace the Google Maps, Geocoding and Directions APIs named in the original brief. Turn-by-turn guidance opens whatever map app is installed (`geo:` link on Android, Apple Maps on iOS), with OpenStreetMap's web router as a fallback.
+24. **Public map servers** (Nominatim, OSRM, CARTO tiles) are fine for a hackathon demo but have fair-use limits. For production, self-host them or use a provider plan; only the URLs change.
 
 ## Known limitations
 
 - Single backend instance: Socket.IO rooms and simulation timers are in-process, which is fine for the POC. Scaling out would need the Socket.IO Redis adapter.
 - Background location and FCM need a development build. In Expo Go, tracking runs only while the app is open.
 - Live feeds are queried on demand (Scan / Find), not polled.
+- The map tiles still need internet. Leaflet itself is bundled, so the map never fails to load because a CDN is blocked.

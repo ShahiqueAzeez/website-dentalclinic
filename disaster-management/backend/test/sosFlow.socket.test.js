@@ -12,6 +12,7 @@ const { createServer } = require('../src/app');
 const { createMemoryStore } = require('../src/store/memoryStore');
 const { createLogPush } = require('../src/providers/push');
 const { createLogCalls } = require('../src/providers/calls');
+const { createGeoProvider } = require('../src/providers/geo');
 const { testConfig, fakeFeeds } = require('./helpers');
 
 const E = EVENTS.serverToClient;
@@ -27,9 +28,11 @@ function waitFor(socket, event, pred = () => true, ms = 3000) {
 const emit = (socket, event, payload) => new Promise((resolve) => socket.emit(event, payload, resolve));
 
 test('three-phone flow over Socket.IO', async (t) => {
-  const config = testConfig();
+  const config = testConfig({ EXOTEL_WEBHOOK_TOKEN: 'hook-secret' });
+  // Unreachable router -> deterministic straight-line fallback, no network needed.
+  const geo = createGeoProvider({ ...config, routerUrl: 'http://127.0.0.1:9', feedTimeoutMs: 500 });
   const { httpServer, ctx } = createServer({
-    config, store: createMemoryStore(), overrides: { push: createLogPush(), calls: createLogCalls(), feeds: fakeFeeds() },
+    config, store: createMemoryStore(), overrides: { push: createLogPush(), calls: createLogCalls(), feeds: fakeFeeds(), geo },
   });
   await ctx.auth.seedDemoUsers();
   await new Promise((r) => httpServer.listen(0, r));
@@ -99,7 +102,7 @@ test('three-phone flow over Socket.IO', async (t) => {
   assert.equal(acc.ok, true);
   await citizenSeesAccept;
 
-  // Directions endpoint falls back to a straight line without a Google key.
+  // Directions endpoint falls back to a straight line when OSRM is unreachable.
   const dir = await fetch(`${base}/api/geo/directions?from=13.0827,80.2807&to=13.0830,80.2710`, { headers: { authorization: `Bearer ${rescue.token}` } });
   assert.equal((await dir.json()).provider, 'straight-line');
 
@@ -116,6 +119,13 @@ test('three-phone flow over Socket.IO', async (t) => {
   const { results } = await calls.json();
   assert.equal(results.length, 3);
   assert.ok(results.every((x) => x.ok));
+
+  // Exotel's flow fetches the live call script as plain text (token-protected).
+  assert.equal((await fetch(`${base}/api/exotel/greeting`)).status, 403);
+  const greet = await fetch(`${base}/api/exotel/greeting?key=hook-secret`);
+  assert.match(greet.headers.get('content-type'), /text\/plain/);
+  assert.match(await greet.text(), /automated emergency call.*Japan.*severity (Normal|Mild|Moderate|High|Severe)/);
+  assert.match(await (await fetch(`${base}/api/exotel/greeting?key=hook-secret&lang=ta`)).text(), /அவசர அழைப்பு/);
 
   // Role checks.
   const forbidden = await fetch(`${base}/api/simulation/start`, { method: 'POST', headers: { authorization: `Bearer ${citizen.token}` } });

@@ -1,9 +1,13 @@
 'use strict';
 /**
- * Voice-call provider interface: { name, call(to, {en, ta}) -> {ref} }.
- * CALL_PROVIDER = twilio | exotel | log. Twilio speaks the English and Tamil
- * script via TwiML <Say>. Exotel plays the flow configured at EXOTEL_FLOW_URL
- * (ASSUMPTION: the spoken message is set up in the Exotel flow / App Bazaar).
+ * Voice-call provider interface: { name, call(to, {en, ta}, meta) -> {ref} }.
+ * CALL_PROVIDER = exotel (default) | twilio | log.
+ *
+ * Exotel connects each designated number to the call flow at EXOTEL_FLOW_URL.
+ * Put a Greeting applet in that flow set to read dynamic text from
+ * <backend>/api/exotel/greeting so the call speaks the live alert (see
+ * README). If Exotel credentials are missing the log provider is used, so the
+ * demo never blocks. Twilio is kept only as an optional alternative.
  */
 const { fetchJson } = require('./http');
 
@@ -32,8 +36,10 @@ function createExotel({ sid, apiKey, apiToken, subdomain, callerId, flowUrl }) {
   if (!sid || !apiKey || !apiToken || !callerId || !flowUrl) throw new Error('EXOTEL_SID, EXOTEL_API_KEY, EXOTEL_API_TOKEN, EXOTEL_CALLER_ID and EXOTEL_FLOW_URL are required');
   return {
     name: 'exotel',
-    async call(to) {
+    async call(to, _script, meta = {}) {
       const body = new URLSearchParams({ From: to, CallerId: callerId, Url: flowUrl, CallType: 'trans' });
+      // CustomField is passed through to the flow and to the greeting URL.
+      if (meta.customField) body.set('CustomField', String(meta.customField).slice(0, 250));
       const r = await fetchJson(`https://${subdomain}/v1/Accounts/${sid}/Calls/connect.json`, {
         method: 'POST',
         headers: { Authorization: `Basic ${Buffer.from(`${apiKey}:${apiToken}`).toString('base64')}`, 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -58,7 +64,7 @@ function createCalls(config) {
     if (config.callProvider === 'twilio') return createTwilio(config.twilio);
     if (config.callProvider === 'exotel') return createExotel(config.exotel);
   } catch (err) {
-    console.error(`[calls] ${err.message}; using log provider`);
+    console.warn(`[calls] ${err.message}; using log provider (calls are printed, not placed)`);
   }
   return createLogCalls();
 }

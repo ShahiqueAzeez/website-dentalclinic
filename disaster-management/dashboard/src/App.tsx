@@ -68,7 +68,7 @@ function Dashboard({ session, onLogout }: { session: Session; onLogout: () => vo
         <main className="relative h-[60vh] min-h-0 lg:h-auto">
           <MapView people={state.people} zones={state.zones} disaster={state.disaster} selected={place}
             focus={focus} onSelectPerson={selectPerson} />
-          <button className="btn-ghost absolute bottom-4 left-4 bg-slate-900/90 text-xs"
+          <button className="btn-ghost absolute bottom-4 left-4 z-[1000] bg-slate-900/90 text-xs"
             onClick={() => {
               const pts = state.people.filter((p) => p.lastLocation && p.origin === 'app').map((p) => p.lastLocation!);
               if (!pts.length) return;

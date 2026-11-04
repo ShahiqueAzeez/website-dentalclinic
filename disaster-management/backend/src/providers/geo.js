@@ -1,52 +1,76 @@
 'use strict';
 /**
- * Geocoding + directions. Google Geocoding/Directions APIs when
- * GOOGLE_MAPS_SERVER_KEY is set (keeps the key server-side); otherwise free
- * fallbacks so the demo never blocks: Open-Meteo geocoding and a straight
- * line route.
+ * Geocoding + directions using free, keyless OpenStreetMap services:
+ *  - geocode: Nominatim (fallback: Open-Meteo geocoding)
+ *  - directions: OSRM (fallback: straight line)
+ * Interface: { geocode(query), directions(origin, destination, mode) }.
+ * The public servers have fair-use policies (Nominatim: max 1 request/s,
+ * identifying User-Agent). Point NOMINATIM_URL / OSRM_URL at a self-hosted
+ * instance for anything beyond a demo.
  */
 const { fetchJson } = require('./http');
-const { decodePolyline, haversineKm } = require('../services/geo');
+const { haversineKm } = require('../services/geo');
 
 function createGeoProvider(config) {
-  const key = config.googleServerKey;
   const timeoutMs = config.feedTimeoutMs;
+  const headers = { 'User-Agent': config.geocoderUserAgent, 'Accept-Language': 'en' };
+  const cache = new Map(); // query -> result (keeps us well inside Nominatim's rate limit)
 
-  async function geocode(query) {
-    if (key) {
-      const r = await fetchJson(`https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(query)}&key=${key}`, { timeoutMs });
-      if (r.status !== 'OK' || !r.results.length) throw new Error(`Geocoding: ${r.status}${r.error_message ? ` (${r.error_message})` : ''}`);
-      const g = r.results[0];
-      const vp = g.geometry.viewport;
-      return {
-        provider: 'google', label: g.formatted_address, lat: g.geometry.location.lat, lng: g.geometry.location.lng,
-        bounds: vp ? { north: vp.northeast.lat, east: vp.northeast.lng, south: vp.southwest.lat, west: vp.southwest.lng } : null,
-      };
-    }
+  async function nominatim(query) {
+    const r = await fetchJson(`${config.geocoderUrl}/search?q=${encodeURIComponent(query)}&format=jsonv2&limit=1`, { timeoutMs, headers });
+    const g = Array.isArray(r) && r[0];
+    if (!g) throw new Error(`No match for "${query}"`);
+    const [south, north, west, east] = (g.boundingbox || []).map(Number);
+    return {
+      provider: 'nominatim', label: g.display_name, lat: Number(g.lat), lng: Number(g.lon),
+      bounds: Number.isFinite(north) ? { north, south, east, west } : null,
+    };
+  }
+
+  async function openMeteo(query) {
     const r = await fetchJson(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=1`, { timeoutMs });
     const g = r.results && r.results[0];
     if (!g) throw new Error(`No match for "${query}"`);
     return { provider: 'open-meteo', label: [g.name, g.admin1, g.country].filter(Boolean).join(', '), lat: g.latitude, lng: g.longitude, bounds: null };
   }
 
-  async function directions(origin, destination, mode = 'driving') {
-    if (key) {
-      const url = `https://maps.googleapis.com/maps/api/directions/json?origin=${origin.lat},${origin.lng}`
-        + `&destination=${destination.lat},${destination.lng}&mode=${mode}&key=${key}`;
-      const r = await fetchJson(url, { timeoutMs });
-      if (r.status === 'OK' && r.routes.length) {
-        const route = r.routes[0];
-        const leg = route.legs[0];
-        return {
-          provider: 'google', distanceM: leg.distance.value, durationS: leg.duration.value,
-          points: decodePolyline(route.overview_polyline.points),
-          steps: leg.steps.map((s) => ({ instruction: s.html_instructions.replace(/<[^>]+>/g, ''), distanceM: s.distance.value })),
-        };
-      }
-      console.warn(`[directions] ${r.status}; falling back to straight line`);
+  async function geocode(query) {
+    const q = String(query || '').trim();
+    if (!q) throw Object.assign(new Error('query required'), { status: 400 });
+    const key = q.toLowerCase();
+    if (cache.has(key)) return cache.get(key);
+    let result;
+    try { result = await nominatim(q); } catch (err) {
+      console.warn(`[geocode] Nominatim failed (${err.message}); trying Open-Meteo`);
+      result = await openMeteo(q);
     }
-    const distanceM = Math.round(haversineKm(origin, destination) * 1000);
-    return { provider: 'straight-line', distanceM, durationS: null, points: [origin, destination], steps: [] };
+    cache.set(key, result);
+    return result;
+  }
+
+  async function directions(origin, destination, mode = 'driving') {
+    const profile = mode === 'walking' ? 'foot' : 'driving';
+    try {
+      const url = `${config.routerUrl}/route/v1/${profile}/${origin.lng},${origin.lat};${destination.lng},${destination.lat}`
+        + '?overview=full&geometries=geojson&steps=true';
+      const r = await fetchJson(url, { timeoutMs, headers });
+      if (r.code !== 'Ok' || !r.routes?.length) throw new Error(r.code || 'no route');
+      const route = r.routes[0];
+      return {
+        provider: 'osrm',
+        distanceM: Math.round(route.distance),
+        durationS: Math.round(route.duration),
+        points: route.geometry.coordinates.map(([lng, lat]) => ({ lat, lng })),
+        steps: (route.legs[0]?.steps || []).map((s) => ({
+          instruction: [s.maneuver.type, s.maneuver.modifier, s.name ? `onto ${s.name}` : ''].filter(Boolean).join(' '),
+          distanceM: Math.round(s.distance),
+        })),
+      };
+    } catch (err) {
+      console.warn(`[directions] OSRM unavailable (${err.message}); straight line`);
+      const distanceM = Math.round(haversineKm(origin, destination) * 1000);
+      return { provider: 'straight-line', distanceM, durationS: null, points: [origin, destination], steps: [] };
+    }
   }
 
   return { geocode, directions };

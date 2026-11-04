@@ -43,10 +43,15 @@ function loadConfig(env = process.env) {
     jwtExpiresIn: env.JWT_EXPIRES_IN || '7d',
     corsOrigins: list(env.CORS_ORIGINS),
 
-    googleServerKey: env.GOOGLE_MAPS_SERVER_KEY || '',
+    // Free, keyless map services (OpenStreetMap ecosystem). Both public
+    // servers are for light/demo use: self-host or switch URL for production.
+    geocoderUrl: (env.NOMINATIM_URL || 'https://nominatim.openstreetmap.org').replace(/\/$/, ''),
+    // Nominatim's usage policy requires an identifying User-Agent (no personal data needed).
+    geocoderUserAgent: env.GEOCODER_USER_AGENT || 'dms-hackathon-poc/0.1',
+    routerUrl: (env.OSRM_URL || 'https://router.project-osrm.org').replace(/\/$/, ''),
     firebaseServiceAccount: parseServiceAccount(env.FIREBASE_SERVICE_ACCOUNT_JSON),
 
-    callProvider: (env.CALL_PROVIDER || 'log').toLowerCase(),
+    callProvider: (env.CALL_PROVIDER || 'exotel').toLowerCase(),
     emergencyNumbers: list(env.EMERGENCY_CALL_NUMBERS).slice(0, 3),
     twilio: {
       accountSid: env.TWILIO_ACCOUNT_SID || '',
@@ -60,6 +65,8 @@ function loadConfig(env = process.env) {
       subdomain: env.EXOTEL_SUBDOMAIN || 'api.exotel.com',
       callerId: env.EXOTEL_CALLER_ID || '',
       flowUrl: env.EXOTEL_FLOW_URL || '',
+      // Optional shared secret for the public greeting URL Exotel's flow fetches.
+      webhookToken: env.EXOTEL_WEBHOOK_TOKEN || '',
     },
 
     sim: {
