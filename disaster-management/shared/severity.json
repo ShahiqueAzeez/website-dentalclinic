@@ -1,0 +1,17 @@
+{
+  "$comment": "Fictional demo values, NOT official thresholds. levels are ordered least to most severe. minMagnitude is inclusive. trackingIntervalMinutes drives citizen GPS sampling (requirement 5). Moderate is not specified in the brief: ASSUMPTION it uses the Mild 5-minute interval.",
+  "levels": [
+    { "level": "Normal",   "minMagnitude": 0,   "trackingIntervalMinutes": 10, "ta": "இயல்பு" },
+    { "level": "Mild",     "minMagnitude": 3.0, "trackingIntervalMinutes": 5,  "ta": "லேசானது" },
+    { "level": "Moderate", "minMagnitude": 4.0, "trackingIntervalMinutes": 5,  "ta": "மிதமானது" },
+    { "level": "High",     "minMagnitude": 5.0, "trackingIntervalMinutes": 2,  "ta": "அதிகம்" },
+    { "level": "Severe",   "minMagnitude": 6.5, "trackingIntervalMinutes": 2,  "ta": "மிகக் கடுமையானது" }
+  ],
+  "earthquakeProgression": [
+    { "atSeconds": 0,  "magnitude": 2.0, "level": "Normal" },
+    { "atSeconds": 10, "magnitude": 3.5, "level": "Mild" },
+    { "atSeconds": 20, "magnitude": 4.5, "level": "Moderate" },
+    { "atSeconds": 30, "magnitude": 5.8, "level": "High" },
+    { "atSeconds": 40, "magnitude": 6.8, "level": "Severe" }
+  ]
+}

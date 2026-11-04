@@ -1,0 +1,23 @@
+{
+  "$comment": "SINGLE SOURCE OF TRUTH for Socket.IO event names. Payload shapes live in ./types.ts (EventPayloads). Backend, dashboard and mobile all import this file.",
+  "clientToServer": {
+    "LOCATION_UPDATE": "location:update",
+    "CITIZEN_STATUS": "citizen:status",
+    "RESCUE_ACCEPT": "rescue:accept",
+    "RESCUE_PROGRESS": "rescue:progress"
+  },
+  "serverToClient": {
+    "STATE_SNAPSHOT": "state:snapshot",
+    "MODE_CHANGED": "mode:changed",
+    "DISASTER_UPDATED": "disaster:updated",
+    "ZONES_UPDATED": "zones:updated",
+    "PERSON_UPDATED": "person:updated",
+    "RESCUE_CREATED": "rescue:created",
+    "RESCUE_UPDATED": "rescue:updated",
+    "ALERT_NEW": "alert:new",
+    "TRACKING_INTERVAL": "tracking:interval",
+    "ZONE_WARNING": "zone:warning",
+    "CALLS_PLACED": "calls:placed",
+    "STATE_REFRESH": "state:refresh"
+  }
+}

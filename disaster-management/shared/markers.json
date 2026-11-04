@@ -1,0 +1,8 @@
+{
+  "$comment": "Map marker legend (requirement 7). markerStatus is computed on the server (backend/src/services/markerStatus.js) so every client colours people identically.",
+  "rescue_required": { "color": "#dc2626", "label": "Requires rescue" },
+  "in_danger":       { "color": "#f97316", "label": "In danger" },
+  "safe":            { "color": "#16a34a", "label": "Safe / safe zone" },
+  "rescue_team":     { "color": "#2563eb", "label": "Rescue team" },
+  "unavailable":     { "color": "#6b7280", "label": "Location unavailable or outdated" }
+}
