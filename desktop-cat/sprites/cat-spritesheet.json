@@ -1,0 +1,186 @@
+{
+ "cell": [
+  190,
+  165
+ ],
+ "ground": [
+  95,
+  134
+ ],
+ "clips": {
+  "stand": {
+   "row": 0,
+   "frames": 40,
+   "fps": 20.0,
+   "loop": true
+  },
+  "walk": {
+   "row": 1,
+   "frames": 24,
+   "fps": 30.0,
+   "loop": true
+  },
+  "run": {
+   "row": 2,
+   "frames": 16,
+   "fps": 34.0,
+   "loop": true
+  },
+  "turn": {
+   "row": 3,
+   "frames": 12,
+   "fps": 34.0,
+   "loop": false
+  },
+  "stand_sit": {
+   "row": 4,
+   "frames": 14,
+   "fps": 30.0,
+   "loop": false
+  },
+  "sit": {
+   "row": 5,
+   "frames": 60,
+   "fps": 20.0,
+   "loop": true
+  },
+  "watch": {
+   "row": 6,
+   "frames": 15,
+   "fps": 30.0,
+   "loop": false
+  },
+  "sit_groom": {
+   "row": 7,
+   "frames": 9,
+   "fps": 30.0,
+   "loop": false
+  },
+  "groom": {
+   "row": 8,
+   "frames": 20,
+   "fps": 24.0,
+   "loop": true
+  },
+  "swipe": {
+   "row": 9,
+   "frames": 18,
+   "fps": 32.0,
+   "loop": false
+  },
+  "sit_pet": {
+   "row": 10,
+   "frames": 8,
+   "fps": 30.0,
+   "loop": false
+  },
+  "pet": {
+   "row": 11,
+   "frames": 36,
+   "fps": 24.0,
+   "loop": true
+  },
+  "yawn": {
+   "row": 12,
+   "frames": 40,
+   "fps": 22.0,
+   "loop": false
+  },
+  "sit_lie": {
+   "row": 13,
+   "frames": 16,
+   "fps": 30.0,
+   "loop": false
+  },
+  "lie": {
+   "row": 14,
+   "frames": 48,
+   "fps": 18.0,
+   "loop": true
+  },
+  "lie_sleep": {
+   "row": 15,
+   "frames": 20,
+   "fps": 24.0,
+   "loop": false
+  },
+  "sleep": {
+   "row": 16,
+   "frames": 48,
+   "fps": 14.0,
+   "loop": true
+  },
+  "stretch": {
+   "row": 17,
+   "frames": 56,
+   "fps": 26.0,
+   "loop": false
+  },
+  "stand_crouch": {
+   "row": 18,
+   "frames": 9,
+   "fps": 30.0,
+   "loop": false
+  },
+  "wiggle": {
+   "row": 19,
+   "frames": 16,
+   "fps": 30.0,
+   "loop": true
+  },
+  "leap": {
+   "row": 20,
+   "frames": 6,
+   "fps": 34.0,
+   "loop": false
+  },
+  "air": {
+   "row": 21,
+   "frames": 14,
+   "fps": 30.0,
+   "loop": false
+  },
+  "land": {
+   "row": 22,
+   "frames": 12,
+   "fps": 32.0,
+   "loop": false
+  },
+  "stand_back": {
+   "row": 23,
+   "frames": 22,
+   "fps": 30.0,
+   "loop": false
+  },
+  "back": {
+   "row": 24,
+   "frames": 36,
+   "fps": 24.0,
+   "loop": true
+  },
+  "stand_rear": {
+   "row": 25,
+   "frames": 13,
+   "fps": 30.0,
+   "loop": false
+  },
+  "scratch": {
+   "row": 26,
+   "frames": 14,
+   "fps": 30.0,
+   "loop": true
+  },
+  "held": {
+   "row": 27,
+   "frames": 32,
+   "fps": 24.0,
+   "loop": true
+  },
+  "hiss": {
+   "row": 28,
+   "frames": 34,
+   "fps": 28.0,
+   "loop": false
+  }
+ }
+}

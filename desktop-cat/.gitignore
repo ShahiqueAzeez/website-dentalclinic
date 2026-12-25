@@ -1,0 +1,5 @@
+build/
+dist/
+src/cat.pak
+src/cat.ico
+__pycache__/
